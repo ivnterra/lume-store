@@ -184,7 +184,6 @@ header{position:sticky;top:0;z-index:50;background:rgba(250,247,244,.92);backdro
 .contact{background:linear-gradient(120deg,#2b2724,#41372f);color:#fff}
 .contact h2{color:#fff}
 .contact .sub{color:rgba(255,255,255,.7)}
-.contact-form{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .messengers{display:flex;justify-content:center;gap:16px;margin-top:30px}
 .msg-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:40px;font-weight:600;color:#fff;transition:.2s}
 .msg-btn:hover{transform:translateY(-2px)}
@@ -203,7 +202,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
 textarea{resize:vertical;min-height:96px;line-height:1.5}
 .field-err{border-color:#c0564e!important}
 .err-msg{color:#ffb4ae;font-size:13px;display:none}
-.contact-form label,.modal label{font-size:14px;font-weight:500;display:block;margin-bottom:6px}
+.modal label{font-size:14px;font-weight:500;display:block;margin-bottom:6px}
 .checkbox-row{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--muted);line-height:1.4}
 .checkbox-row input{flex:0 0 18px;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
 
@@ -495,25 +494,7 @@ footer .footer-legal a:hover{color:#fff;text-decoration:underline}
 <section class="section contact" id="contacts">
   <div class="container">
     <h2>Маєте питання?</h2>
-    <p class="sub">Залиште контакти та опишіть, що вас цікавить — наш менеджер зв'яжеться з вами</p>
-    <form class="contact-form" id="contactForm" novalidate>
-      <div>
-        <input type="text" id="cName" placeholder="Ім'я">
-        <span class="err-msg" id="cNameErr">Вкажіть ім'я</span>
-      </div>
-      <div>
-        <input type="tel" id="cPhone" placeholder="Ваш телефон">
-        <span class="err-msg" id="cPhoneErr">Вкажіть коректний номер</span>
-      </div>
-      <div>
-        <textarea id="cComment" rows="4" maxlength="1000" placeholder="Ваше запитання або побажання — напишіть, що вас цікавить (необов'язково)"></textarea>
-      </div>
-      <label class="checkbox-row">
-        <input type="checkbox" id="cAgree">
-        <span>Натискаючи кнопку, ви надаєте згоду на обробку персональних даних.</span>
-      </label>
-      <button type="submit" class="btn">Відправити</button>
-    </form>
+    <p class="sub">Напишіть нам у Telegram або зателефонуйте</p>
     <div class="messengers">
       <a href="https://telegram.me/talvyna" target="_blank" rel="noopener" class="msg-btn tg">✈️ Telegram</a>
       <a href="tel:+380981539080" class="msg-btn ph-btn">📞 +380 (98) 153 90 80</a>
@@ -1374,7 +1355,7 @@ function validPhone(v){return /^[\+]?[\d\s\-\(\)]{9,}$/.test(v.trim());}
 function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());}
 
 /* ---------- Телефон з вибором коду країни (intl-tel-input) ---------- */
-let itiOrder=null, itiContact=null;
+let itiOrder=null;
 /* Лінива підвантажка intl-tel-input (CSS+JS) — щоб не блокувати рендер.
    Викликається при відкритті форми/в idle. До завантаження телефон валідується
    простим regex (phoneValid/phoneNumber мають фолбек). */
@@ -1396,7 +1377,6 @@ function loadITI(cb){
 }
 function initPhones(){
   if(!itiOrder) itiOrder=initPhone(document.getElementById('oPhone'));
-  if(!itiContact) itiContact=initPhone(document.getElementById('cPhone'));
 }
 function initPhone(input){
   if(!input || typeof window.intlTelInput==='undefined') return null;
@@ -1458,33 +1438,6 @@ document.getElementById('orderForm').addEventListener('submit',async e=>{
   }
 });
 
-document.getElementById('contactForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const name=document.getElementById('cName'),phone=document.getElementById('cPhone'),agree=document.getElementById('cAgree');
-  const comment=document.getElementById('cComment');
-  let ok=true;
-  setErr(name,document.getElementById('cNameErr'),!name.value.trim());if(!name.value.trim())ok=false;
-  const cPhoneOk=phoneValid(itiContact,phone);
-  setErr(phone,document.getElementById('cPhoneErr'),!cPhoneOk);if(!cPhoneOk)ok=false;
-  if(!agree.checked){ok=false;agree.parentElement.style.color='#ffb4ae';}else{agree.parentElement.style.color='';}
-  if(!ok)return;
-  const btn=e.submitter; const oldTxt=btn?btn.textContent:'';
-  if(btn){btn.disabled=true;btn.textContent='Відправлення…';}
-  try{
-    const first=getFirst();
-    const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'contact',name:name.value.trim(),phone:phoneNumber(itiContact,phone),comment:comment.value.trim(),utm:getUTM(),referrer:first.referrer||document.referrer||'',landing:first.landing||location.href})});
-    if(!r.ok) throw new Error();
-    window.dataLayer=window.dataLayer||[];
-    window.dataLayer.push({event:'lead',lead_type:'contact',customer_name:name.value.trim(),customer_phone:phoneNumber(itiContact,phone)});
-    document.getElementById('contactForm').reset();
-    showToast('Дякуємо! Ми зв\'яжемося з вами ✓');
-  }catch(err){
-    showToast('Не вдалося відправити. Спробуйте ще раз');
-  }finally{
-    if(btn){btn.disabled=false;btn.textContent=oldTxt;}
-  }
-});
-
 /* ---------- TOAST ---------- */
 let toastTimer;
 function showToast(msg){
@@ -1533,7 +1486,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll();});
 /* ---------- INIT ---------- */
 /* intl-tel-input вантажимо ліниво: при фокусі на телефон, при відкритті
    замовлення, або в idle після завантаження сторінки (щоб не блокувати рендер). */
-['oPhone','cPhone'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('focus',()=>loadITI(initPhones),{once:true}); });
+['oPhone'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('focus',()=>loadITI(initPhones),{once:true}); });
 window.addEventListener('load',function(){ (window.requestIdleCallback||function(f){setTimeout(f,1500);})(function(){ loadITI(initPhones); }); });
 loadProducts();
 </script>
