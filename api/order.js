@@ -75,12 +75,6 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    // форму зв'язку прибрано 14.12.2026 через спам; боти шлють і напряму в API
-    if (body.type === 'contact') {
-      res.status(410).json({ error: 'contact form disabled' });
-      return;
-    }
-
     const name = String(body.name || '').trim().slice(0, 200);
     const phone = String(body.phone || '').trim().slice(0, 50);
 
